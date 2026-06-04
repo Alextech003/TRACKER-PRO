@@ -1,5 +1,16 @@
 export type ServiceType = 'BLOQUEIO' | 'TELEMETRIA' | 'ALARME' | 'OUTROS';
 
+export interface ChatMessage {
+  id: string;
+  userId: string;
+  text: string;
+  createdAt: string;
+  user?: {
+    username: string;
+    email: string;
+  };
+}
+
 export interface ServiceRecord {
   id: string;
   userId: string;

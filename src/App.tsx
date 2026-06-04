@@ -9,6 +9,8 @@ import { AdminPanel } from './components/AdminPanel';
 import { BrandSelect } from './components/BrandSelect';
 import { ServiceList } from './components/ServiceList';
 import { VehicleCategorySelect } from './components/VehicleCategorySelect';
+import { NotificationHandler } from './components/NotificationHandler';
+import { Chat } from './components/Chat';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -27,6 +29,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <AuthProvider>
+      <NotificationHandler />
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
@@ -91,6 +94,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <ServiceList />
+              </ProtectedRoute>
+            } 
+          />
+          <Route 
+            path="/chat" 
+            element={
+              <ProtectedRoute>
+                <Chat />
               </ProtectedRoute>
             } 
           />
