@@ -33,6 +33,7 @@ export const subscribeChatMessages = (
            id: doc.id,
            userId: doc.userId || doc.user_id,
            text: doc.text,
+           audioUrl: doc.audioUrl || doc.audio_url,
            createdAt: doc.createdAt || doc.created_at,
            user: profile ? {
              username: profile.username,
@@ -77,13 +78,14 @@ export const deleteChatMessage = async (messageId: string) => {
   }
 };
 
-export const sendChatMessage = async (userId: string, text: string) => {
+export const sendChatMessage = async (userId: string, text: string, audioUrl?: string) => {
   try {
     const { error } = await supabase
       .from(COLLECTION_NAME)
       .insert({
         user_id: userId,
         text,
+        audio_url: audioUrl,
         created_at: new Date().toISOString()
       });
 
@@ -92,4 +94,23 @@ export const sendChatMessage = async (userId: string, text: string) => {
     console.error('Error sending message:', error);
     throw error;
   }
+};
+
+export const uploadAudio = async (audioBlob: Blob): Promise<string> => {
+  const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.webm`;
+  const filePath = `chat-audio/${fileName}`;
+  
+  const { error, data } = await supabase.storage
+    .from('photos') // Reusing 'photos' bucket if we don't want to instruct creating a new bucket, or let's use 'attachments' if exists. Let's use 'photos' to be safe since it's probably already public.
+    .upload(filePath, audioBlob, {
+      contentType: 'audio/webm'
+    });
+
+  if (error) throw error;
+
+  const { data: { publicUrl } } = supabase.storage
+    .from('photos')
+    .getPublicUrl(filePath);
+
+  return publicUrl;
 };

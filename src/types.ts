@@ -4,6 +4,7 @@ export interface ChatMessage {
   id: string;
   userId: string;
   text: string;
+  audioUrl?: string;
   createdAt: string;
   user?: {
     username: string;

@@ -1,13 +1,13 @@
 import { useEffect, useState, useRef, FormEvent } from 'react';
 import { useAuth } from './AuthProvider';
 import { ChatMessage } from '../types';
-import { subscribeChatMessages, sendChatMessage, deleteChatMessage } from '../lib/chatStorage';
+import { subscribeChatMessages, sendChatMessage, deleteChatMessage, uploadAudio } from '../lib/chatStorage';
 import { subscribeUsers, UserProfile } from '../lib/userStorage';
-import { Send, ArrowLeft, Users, AlertTriangle, Trash2 } from 'lucide-react';
+import { Send, ArrowLeft, Users, AlertTriangle, Trash2, Mic, Square, Loader2 } from 'lucide-react';
 import { Link } from 'react-router';
 
 export function Chat() {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [users, setUsers] = useState<Record<string, UserProfile>>({});
   const [usersLoaded, setUsersLoaded] = useState(false);
@@ -15,6 +15,13 @@ export function Chat() {
   const [loading, setLoading] = useState(true);
   const [tableMissing, setTableMissing] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<BlobPart[]>([]);
+  const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
     // First subscribe to users to resolve names
@@ -102,6 +109,78 @@ export function Chat() {
     }
   };
 
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        stream.getTracks().forEach(track => track.stop());
+        
+        if (audioChunksRef.current.length > 0 && user) {
+          setIsUploading(true);
+          try {
+            const publicUrl = await uploadAudio(audioBlob);
+            await sendChatMessage(user.id, '🎙️ Mensagem de voz', publicUrl);
+          } catch (error) {
+            console.error('Error uploading audio:', error);
+            alert('Erro ao enviar áudio.');
+          } finally {
+            setIsUploading(false);
+          }
+        }
+      };
+
+      mediaRecorder.start();
+      setIsRecording(true);
+      setRecordingTime(0);
+      
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingTime(prev => prev + 1);
+      }, 1000);
+      
+    } catch (err) {
+      console.error('Error accessing microphone:', err);
+      alert('Não foi possível acessar o microfone.');
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+      }
+    }
+  };
+
+  const cancelRecording = () => {
+    if (mediaRecorderRef.current && isRecording) {
+      audioChunksRef.current = []; // Clear chunks so it doesn't upload on stop
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+      }
+    }
+  };
+
+  const formatTime = (seconds: number) => {
+    const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const s = (seconds % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
   return (
     <div className="min-h-screen bg-[#0A0A0B] flex flex-col font-sans">
       <header className="bg-[#1C1C1E] px-4 py-4 sticky top-0 z-10 flex items-center gap-4 border-b border-slate-800">
@@ -134,8 +213,12 @@ export function Chat() {
                 &nbsp;&nbsp;id uuid DEFAULT gen_random_uuid() PRIMARY KEY,<br />
                 &nbsp;&nbsp;user_id uuid REFERENCES public.users(uid) NOT NULL,<br />
                 &nbsp;&nbsp;text text NOT NULL,<br />
+                &nbsp;&nbsp;audio_url text,<br />
                 &nbsp;&nbsp;created_at timestamptz DEFAULT now() NOT NULL<br />
                 );<br />
+                <br />
+                -- Caso a tabela já exista, rode este comando para adicionar o áudio:<br />
+                -- ALTER TABLE public.chat_messages ADD COLUMN audio_url text;<br />
                 <br />
                 -- Como você habilitou o RLS, certifique-se de adicionar regras de UPDATE para poder apagar mensagens!<br />
                 -- Crie a regra: CREATE POLICY "Permitir update" ON public.chat_messages FOR UPDATE USING (true);<br />
@@ -165,6 +248,7 @@ export function Chat() {
             const senderName = msg.user?.username || msg.user?.email?.split('@')[0] || 'Técnico';
 
             const isDeleted = msg.text === '🚫 Mensagem apagada';
+            const canDelete = !isDeleted && (isMe || userProfile?.role === 'admin' || userProfile?.role === 'master');
 
             return (
               <div key={msg.id} className={`flex flex-col max-w-[85%] ${isMe ? 'self-end' : 'self-start'} group`}>
@@ -177,16 +261,23 @@ export function Chat() {
                         : 'bg-[#1C1C1E] text-slate-200 border border-slate-800 rounded-tl-sm'
                   }`}
                 >
-                  <p className="whitespace-pre-wrap leading-relaxed">
+                  <div className="whitespace-pre-wrap leading-relaxed">
                     {!isDeleted && (
-                       <span className={`font-bold ${isMe ? 'text-black/80' : colorClass}`}>
-                         {senderName}:{' '}
+                       <span className={`font-bold ${isMe ? 'text-black/80' : colorClass} block mb-1`}>
+                         {senderName}
                        </span>
                     )}
-                    {msg.text}
-                  </p>
+                    {msg.audioUrl ? (
+                      <div className="flex flex-col gap-2">
+                        <span>{msg.text}</span>
+                        <audio src={msg.audioUrl} controls className="h-10 max-w-[200px] sm:max-w-[250px]" />
+                      </div>
+                    ) : (
+                      <p>{msg.text}</p>
+                    )}
+                  </div>
                   
-                  {isMe && !isDeleted && (
+                  {canDelete && (
                     <button 
                       onClick={() => {
                         if (window.confirm('Tem certeza que deseja apagar esta mensagem?')) {
@@ -202,7 +293,7 @@ export function Chat() {
                           });
                         }
                       }}
-                      className="absolute -left-10 opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-400 p-2"
+                      className={`absolute ${isMe ? '-left-8' : '-right-8'} md:opacity-0 md:group-hover:opacity-100 opacity-60 hover:opacity-100 transition-opacity text-red-500 p-1.5 bg-[#0A0A0B]/80 rounded-full md:bg-transparent ${isMe ? 'md:-left-10 md:p-2' : 'md:-right-10 md:p-2'} `}
                       title="Apagar mensagem"
                     >
                       <Trash2 size={16} />
@@ -220,23 +311,71 @@ export function Chat() {
       </main>
 
       <footer className="bg-[#1C1C1E] p-4 border-t border-slate-800 sticky bottom-0">
-        <form onSubmit={handleSend} className="max-w-4xl mx-auto flex gap-2">
-          <input
-            type="text"
-            className="flex-1 bg-[#121214] border border-slate-800 rounded-full px-5 py-3 text-sm text-white focus:outline-none focus:border-amber-500 transition-colors"
-            placeholder="Digite sua mensagem para a equipe..."
-            value={newMessage}
-            disabled={tableMissing}
-            onChange={(e) => setNewMessage(e.target.value)}
-          />
-          <button
-            type="submit"
-            disabled={!newMessage.trim() || loading || tableMissing}
-            className="w-12 h-12 rounded-full bg-amber-500 flex items-center justify-center text-black shrink-0 hover:bg-amber-400 disabled:opacity-50 disabled:hover:bg-amber-500 transition-colors"
-          >
-            <Send size={18} className="mr-0.5" />
-          </button>
-        </form>
+        <div className="max-w-4xl mx-auto flex gap-2">
+          {isRecording ? (
+            <div className="flex-1 bg-[#121214] border border-red-500/50 rounded-full px-5 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+                <span className="text-red-500 font-mono text-sm">{formatTime(recordingTime)}</span>
+              </div>
+              <button 
+                type="button" 
+                onClick={cancelRecording}
+                className="text-slate-400 hover:text-white transition-colors text-sm uppercase tracking-wider font-semibold"
+              >
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSend} className="flex-1 flex gap-2 w-full">
+              <input
+                type="text"
+                className="flex-1 bg-[#121214] border border-slate-800 rounded-full px-5 py-3 text-sm text-white focus:outline-none focus:border-amber-500 transition-colors"
+                placeholder="Digite sua mensagem para a equipe..."
+                value={newMessage}
+                disabled={tableMissing || isUploading}
+                onChange={(e) => setNewMessage(e.target.value)}
+              />
+              <button
+                type="submit"
+                disabled={!newMessage.trim() || loading || tableMissing || isUploading}
+                className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                  !newMessage.trim() || loading || tableMissing || isUploading
+                    ? 'bg-[#2A2A2D] text-slate-500'
+                    : 'bg-amber-500 text-black hover:bg-amber-400'
+                }`}
+              >
+                <Send size={18} className="mr-0.5" />
+              </button>
+            </form>
+          )}
+
+          {/* Record button / Stop button */}
+          {isRecording ? (
+            <button
+              onClick={stopRecording}
+              className="w-12 h-12 rounded-full bg-red-500 flex items-center justify-center text-white shrink-0 hover:bg-red-400 transition-colors"
+              title="Parar e Enviar"
+            >
+              <Square size={18} />
+            </button>
+          ) : (
+            <button
+              onClick={startRecording}
+              disabled={tableMissing || newMessage.trim().length > 0 || isUploading}
+              className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                newMessage.trim().length > 0
+                  ? 'hidden' // Hide mic when typing
+                  : tableMissing || isUploading
+                    ? 'bg-[#2A2A2D] text-slate-500'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+              title="Gravar Áudio"
+            >
+              {isUploading ? <Loader2 size={18} className="animate-spin" /> : <Mic size={18} />}
+            </button>
+          )}
+        </div>
       </footer>
     </div>
   );
