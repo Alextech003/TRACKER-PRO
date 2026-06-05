@@ -1,19 +1,8 @@
-const CACHE_NAME = 'autoteto-cache-v3';
-const urlsToCache = [
-  '/',
-  '/index.html',
-  '/icon.svg?v=3',
-  '/manifest.json?v=3'
-];
+const CACHE_NAME = 'autoteto-cache-v5'; // Update version to force flush
+const urlsToCache = [];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => {
-        return cache.addAll(urlsToCache);
-      })
-  );
 });
 
 self.addEventListener('activate', event => {
@@ -21,10 +10,7 @@ self.addEventListener('activate', event => {
     caches.keys().then(cacheNames => {
       return Promise.all(
         cacheNames.map(cacheName => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('Deletando cache antigo', cacheName);
-            return caches.delete(cacheName);
-          }
+          return caches.delete(cacheName); // Always delete any old cache to fix white screens
         })
       );
     })
@@ -33,15 +19,8 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  event.respondWith(
-    caches.match(event.request)
-      .then(response => {
-        if (response) {
-          return response;
-        }
-        return fetch(event.request);
-      }).catch(() => {
-        // Fallback offline
-      })
-  );
+  // Pass-through all requests directly to the network.
+  // We do not cache assets manually here, as Vite's hash mechanisms
+  // and Vercel's caching are better suited, avoiding the 'white screen' chunk errors.
+  return; 
 });
