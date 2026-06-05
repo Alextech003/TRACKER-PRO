@@ -1,9 +1,9 @@
 import { useEffect, useState, useRef, FormEvent } from 'react';
 import { useAuth } from './AuthProvider';
 import { ChatMessage } from '../types';
-import { subscribeChatMessages, sendChatMessage } from '../lib/chatStorage';
+import { subscribeChatMessages, sendChatMessage, deleteChatMessage } from '../lib/chatStorage';
 import { subscribeUsers, UserProfile } from '../lib/userStorage';
-import { Send, ArrowLeft, Users, AlertTriangle } from 'lucide-react';
+import { Send, ArrowLeft, Users, AlertTriangle, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 
 export function Chat() {
@@ -71,15 +71,34 @@ export function Chat() {
     e.preventDefault();
     if (!newMessage.trim() || !user) return;
     
+    // Optimistic update
+    const tempId = `temp-${Date.now()}`;
+    const optimisticMsg: ChatMessage = {
+      id: tempId,
+      userId: user.id,
+      text: newMessage.trim(),
+      createdAt: new Date().toISOString(),
+      user: {
+        username: user.email?.split('@')[0] || 'Eu',
+        email: user.email || ''
+      }
+    };
+    
+    setMessages(prev => [...prev, optimisticMsg]);
+    const messageToSend = newMessage.trim();
+    setNewMessage('');
+    
     try {
-      await sendChatMessage(user.id, newMessage.trim());
-      setNewMessage('');
+      await sendChatMessage(user.id, messageToSend);
     } catch (err: any) {
       if (err?.code === '42P01') {
          setTableMissing(true);
       } else {
          alert('Erro ao enviar mensagem.');
       }
+      // Revert optimistic update on error
+      setMessages(prev => prev.filter(m => m.id !== tempId));
+      setNewMessage(messageToSend);
     }
   };
 
@@ -118,8 +137,11 @@ export function Chat() {
                 &nbsp;&nbsp;created_at timestamptz DEFAULT now() NOT NULL<br />
                 );<br />
                 <br />
-                -- Remover RLS (Row Level Security) para simplificar acesso<br />
-                ALTER TABLE public.chat_messages DISABLE ROW LEVEL SECURITY;
+                -- Como você habilitou o RLS, certifique-se de adicionar regras de UPDATE para poder apagar mensagens!<br />
+                -- Crie a regra: CREATE POLICY "Permitir update" ON public.chat_messages FOR UPDATE USING (true);<br />
+                <br />
+                -- Habilitar Realtime para esta tabela (necessário para mensagens em tempo real e não precisar atualizar a página)<br />
+                ALTER PUBLICATION supabase_realtime ADD TABLE public.chat_messages;<br />
              </p>
            </div>
         ) : loading ? (
@@ -140,22 +162,52 @@ export function Chat() {
             const strSum = (msg.user?.username || 'U').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
             const colors = ['text-blue-400', 'text-green-400', 'text-purple-400', 'text-pink-400', 'text-amber-400'];
             const colorClass = colors[strSum % colors.length];
+            const senderName = msg.user?.username || msg.user?.email?.split('@')[0] || 'Técnico';
+
+            const isDeleted = msg.text === '🚫 Mensagem apagada';
 
             return (
-              <div key={msg.id} className={`flex flex-col max-w-[85%] ${isMe ? 'self-end' : 'self-start'}`}>
-                {!isMe && (
-                   <span className={`text-[10px] font-bold mb-1 ml-1 ${colorClass}`}>
-                     {msg.user?.username || msg.user?.email || 'Técnico'}
-                   </span>
-                )}
+              <div key={msg.id} className={`flex flex-col max-w-[85%] ${isMe ? 'self-end' : 'self-start'} group`}>
                 <div 
-                  className={`rounded-2xl px-4 py-2.5 shadow-sm text-sm ${
-                    isMe 
-                      ? 'bg-amber-500 text-black rounded-tr-sm' 
-                      : 'bg-[#1C1C1E] text-slate-200 border border-slate-800 rounded-tl-sm'
+                  className={`rounded-2xl px-4 py-2.5 shadow-sm text-sm relative flex items-center gap-2 ${
+                    isDeleted
+                      ? 'bg-[#1C1C1E] text-slate-500 border border-slate-800 rounded-lg italic'
+                      : isMe 
+                        ? 'bg-amber-500 text-black rounded-tr-sm' 
+                        : 'bg-[#1C1C1E] text-slate-200 border border-slate-800 rounded-tl-sm'
                   }`}
                 >
-                  <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
+                  <p className="whitespace-pre-wrap leading-relaxed">
+                    {!isDeleted && (
+                       <span className={`font-bold ${isMe ? 'text-black/80' : colorClass}`}>
+                         {senderName}:{' '}
+                       </span>
+                    )}
+                    {msg.text}
+                  </p>
+                  
+                  {isMe && !isDeleted && (
+                    <button 
+                      onClick={() => {
+                        if (window.confirm('Tem certeza que deseja apagar esta mensagem?')) {
+                          // Optimistic update
+                          const oldText = msg.text;
+                          setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, text: '🚫 Mensagem apagada' } : m));
+                          
+                          deleteChatMessage(msg.id).catch(e => {
+                            console.error(e);
+                            alert('Erro ao apagar mensagem (verifique as políticas de UPDATE)');
+                            // Revert on error
+                            setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, text: oldText } : m));
+                          });
+                        }
+                      }}
+                      className="absolute -left-10 opacity-0 group-hover:opacity-100 transition-opacity text-red-500 hover:text-red-400 p-2"
+                      title="Apagar mensagem"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                 </div>
                 <span className={`text-[9px] text-slate-500 mt-1 uppercase mx-1 ${isMe ? 'text-right' : 'text-left'}`}>
                   {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

@@ -63,6 +63,20 @@ export const subscribeChatMessages = (
   };
 };
 
+export const deleteChatMessage = async (messageId: string) => {
+  try {
+    const { error } = await supabase
+      .from(COLLECTION_NAME)
+      .update({ text: '🚫 Mensagem apagada' })
+      .eq('id', messageId);
+
+    if (error) throw error;
+  } catch (error) {
+    console.error('Error deleting message:', error);
+    throw error;
+  }
+};
+
 export const sendChatMessage = async (userId: string, text: string) => {
   try {
     const { error } = await supabase

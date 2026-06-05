@@ -47,6 +47,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
       if (data && isMounted) {
         setUserProfile(data as UserProfile);
+      } else if (error && error.code === 'PGRST116') {
+        const newProfile = {
+          uid: user.id,
+          username: user.email?.split('@')[0] || 'Usuário',
+          email: user.email || '',
+          role: 'admin'
+        };
+        const { data: insertedData } = await supabase
+          .from('users')
+          .upsert({ ...newProfile, createdAt: new Date().toISOString(), lastAccess: new Date().toISOString() })
+          .select('*')
+          .single();
+          
+        if (insertedData && isMounted) {
+           setUserProfile(insertedData as UserProfile);
+        }
       }
       if (isMounted) setLoading(false);
     };
