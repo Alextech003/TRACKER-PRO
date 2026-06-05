@@ -6,18 +6,25 @@ export function NewFeatureModal() {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    const hasSeenFeature = localStorage.getItem('hasSeenChatFeature');
-    if (!hasSeenFeature) {
-       // Add a slight delay to allow the app to load before showing the modal
-       const timer = setTimeout(() => {
-         setIsOpen(true);
-       }, 1500);
-       return () => clearTimeout(timer);
+    try {
+       const hasSeenFeature = localStorage.getItem('hasSeenChatFeature');
+       if (!hasSeenFeature) {
+          const timer = setTimeout(() => {
+            setIsOpen(true);
+          }, 1500);
+          return () => clearTimeout(timer);
+       }
+    } catch (e) {
+       console.error("Local storage error", e);
     }
   }, []);
 
   const handleClose = () => {
-    localStorage.setItem('hasSeenChatFeature', 'true');
+    try {
+       localStorage.setItem('hasSeenChatFeature', 'true');
+    } catch(e) {
+       console.error(e);
+    }
     setIsOpen(false);
   };
 

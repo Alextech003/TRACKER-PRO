@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, FormEvent } from 'react';
 import { useAuth } from './AuthProvider';
 import { ChatMessage } from '../types';
 import { subscribeChatMessages, sendChatMessage } from '../lib/chatStorage';
@@ -59,11 +59,15 @@ export function Chat() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     if (messages.length > 0) {
-      localStorage.setItem('chat_last_read', new Date().toISOString());
+      try {
+        localStorage.setItem('chat_last_read', new Date().toISOString());
+      } catch (e) {
+        console.error(e);
+      }
     }
   }, [messages]);
 
-  const handleSend = async (e: React.FormEvent) => {
+  const handleSend = async (e: FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim() || !user) return;
     

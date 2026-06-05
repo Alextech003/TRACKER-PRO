@@ -28,8 +28,18 @@ export function Dashboard() {
        setLoading(false);
     });
 
-    const lastRead = localStorage.getItem('chat_last_read');
-    const lastReadDate = lastRead ? new Date(lastRead) : new Date(0);
+    let lastReadDate = new Date(0);
+    try {
+       const lastRead = localStorage.getItem('chat_last_read');
+       if (lastRead) {
+          const d = new Date(lastRead);
+          if (!isNaN(d.getTime())) {
+             lastReadDate = d;
+          }
+       }
+    } catch (e) {
+       console.error("Invalid local storage date", e);
+    }
 
     const fetchUnread = async () => {
        try {

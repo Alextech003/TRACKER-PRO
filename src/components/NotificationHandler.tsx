@@ -49,7 +49,7 @@ export function NotificationHandler() {
                      icon: '/icon.svg',
                      vibrate: [200, 100, 200],
                      tag: 'new-service'
-                   });
+                   } as NotificationOptions);
                 }).catch(() => {
                    // Fallback for browsers without proper SW setup
                    new Notification(title, { body, icon: '/icon.svg' });
@@ -81,7 +81,7 @@ export function NotificationHandler() {
                      icon: '/icon.svg',
                      vibrate: [200, 100, 200],
                      tag: 'new-chat-message'
-                   });
+                   } as NotificationOptions);
                 }).catch(() => {
                    new Notification(title, { body, icon: '/icon.svg' });
                 });
