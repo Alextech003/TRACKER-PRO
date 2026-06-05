@@ -68,7 +68,7 @@ export const deleteChatMessage = async (messageId: string) => {
   try {
     const { error } = await supabase
       .from(COLLECTION_NAME)
-      .update({ text: '🚫 Mensagem apagada' })
+      .update({ text: '🚫 Mensagem apagada', audio_url: null })
       .eq('id', messageId);
 
     if (error) throw error;
@@ -101,7 +101,7 @@ export const uploadAudio = async (audioBlob: Blob): Promise<string> => {
   const filePath = `chat-audio/${fileName}`;
   
   const { error, data } = await supabase.storage
-    .from('photos') // Reusing 'photos' bucket if we don't want to instruct creating a new bucket, or let's use 'attachments' if exists. Let's use 'photos' to be safe since it's probably already public.
+    .from('media') 
     .upload(filePath, audioBlob, {
       contentType: 'audio/webm'
     });
@@ -109,7 +109,7 @@ export const uploadAudio = async (audioBlob: Blob): Promise<string> => {
   if (error) throw error;
 
   const { data: { publicUrl } } = supabase.storage
-    .from('photos')
+    .from('media')
     .getPublicUrl(filePath);
 
   return publicUrl;

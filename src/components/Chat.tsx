@@ -248,7 +248,7 @@ export function Chat() {
             const senderName = msg.user?.username || msg.user?.email?.split('@')[0] || 'Técnico';
 
             const isDeleted = msg.text === '🚫 Mensagem apagada';
-            const canDelete = !isDeleted && (isMe || userProfile?.role === 'admin' || userProfile?.role === 'master');
+            const canDelete = !isDeleted && (isMe || userProfile?.role === 'admin' || userProfile?.role === 'tecnico_criador' || userProfile?.role === 'master');
 
             return (
               <div key={msg.id} className={`flex flex-col max-w-[85%] ${isMe ? 'self-end' : 'self-start'} group`}>
@@ -276,33 +276,55 @@ export function Chat() {
                       <p>{msg.text}</p>
                     )}
                   </div>
-                  
-                  {canDelete && (
+                </div>
+                
+                <div className={`flex items-center mt-1 mx-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
+                  {canDelete && !isMe && (
                     <button 
                       onClick={() => {
                         if (window.confirm('Tem certeza que deseja apagar esta mensagem?')) {
-                          // Optimistic update
                           const oldText = msg.text;
-                          setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, text: '🚫 Mensagem apagada' } : m));
+                          const oldAudioUrl = msg.audioUrl;
+                          setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, text: '🚫 Mensagem apagada', audioUrl: undefined } : m));
                           
                           deleteChatMessage(msg.id).catch(e => {
                             console.error(e);
                             alert('Erro ao apagar mensagem (verifique as políticas de UPDATE)');
-                            // Revert on error
-                            setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, text: oldText } : m));
+                            setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, text: oldText, audioUrl: oldAudioUrl } : m));
                           });
                         }
                       }}
-                      className={`absolute ${isMe ? '-left-8' : '-right-8'} md:opacity-0 md:group-hover:opacity-100 opacity-60 hover:opacity-100 transition-opacity text-red-500 p-1.5 bg-[#0A0A0B]/80 rounded-full md:bg-transparent ${isMe ? 'md:-left-10 md:p-2' : 'md:-right-10 md:p-2'} `}
+                      className="text-slate-400 hover:text-red-500 transition-colors opacity-80 hover:opacity-100 p-2 -my-2"
                       title="Apagar mensagem"
                     >
-                      <Trash2 size={16} />
+                      <Trash2 size={13} />
+                    </button>
+                  )}
+                  <span className={`text-[9px] text-slate-500 uppercase ${!isMe && canDelete ? 'ml-1' : ''} ${isMe && canDelete ? 'mr-1' : ''}`}>
+                    {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                  {canDelete && isMe && (
+                    <button 
+                      onClick={() => {
+                        if (window.confirm('Tem certeza que deseja apagar esta mensagem?')) {
+                          const oldText = msg.text;
+                          const oldAudioUrl = msg.audioUrl;
+                          setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, text: '🚫 Mensagem apagada', audioUrl: undefined } : m));
+                          
+                          deleteChatMessage(msg.id).catch(e => {
+                            console.error(e);
+                            alert('Erro ao apagar mensagem (verifique as políticas de UPDATE)');
+                            setMessages(prev => prev.map(m => m.id === msg.id ? { ...m, text: oldText, audioUrl: oldAudioUrl } : m));
+                          });
+                        }
+                      }}
+                      className="text-slate-400 hover:text-red-500 transition-colors opacity-80 hover:opacity-100 p-2 -my-2"
+                      title="Apagar mensagem"
+                    >
+                      <Trash2 size={13} />
                     </button>
                   )}
                 </div>
-                <span className={`text-[9px] text-slate-500 mt-1 uppercase mx-1 ${isMe ? 'text-right' : 'text-left'}`}>
-                  {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                </span>
               </div>
             );
           })
