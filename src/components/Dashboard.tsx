@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from './AuthProvider';
 import { ServiceRecord } from '../types';
-import { Truck } from 'lucide-react';
+import { Truck, MessageCircle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { subscribeRecords } from '../lib/storage';
 import { supabase } from '../lib/supabase';
@@ -91,13 +91,24 @@ export function Dashboard() {
             <span className="w-1.5 h-1.5 bg-green-500 rounded-full inline-block"></span> Equipe Técnica
           </p>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
           {isMasterAccount && (
             <Link to="/admin" className="hidden sm:flex items-center gap-2 bg-[#1C1C1E] px-4 py-2 rounded-full border border-slate-800 hover:border-amber-500 transition text-sm font-medium text-amber-500">
               Painel Master
             </Link>
           )}
-          <div className="flex items-center gap-4 bg-[#1C1C1E] px-4 py-2 rounded-full border border-slate-800 cursor-pointer hover:border-slate-700 transition" onClick={handleLogout} title="Sair">
+
+          <Link to="/chat" className="relative p-2 text-amber-500 bg-[#1C1C1E] border border-slate-800 rounded-full flex items-center justify-center shrink-0 w-10 h-10 hover:border-amber-500 transition-colors" title="Chat dos Técnicos">
+             <MessageCircle size={20} />
+             {unreadCount > 0 && (
+               <span className="absolute -top-1 -right-1 flex h-4 w-4">
+                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                 <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 border-2 border-[#0A0A0B] items-center justify-center text-[9px] font-bold text-white">{unreadCount > 9 ? '+' : unreadCount}</span>
+               </span>
+             )}
+          </Link>
+
+          <div className="flex items-center gap-2 sm:gap-4 bg-[#1C1C1E] pl-2 pr-2 py-1 sm:px-4 sm:py-2 rounded-full border border-slate-800 cursor-pointer hover:border-slate-700 transition" onClick={handleLogout} title="Sair">
             <div className="text-right hidden sm:block">
               <p className="text-sm font-medium text-slate-200">{user?.email?.split('@')[0] || 'Instalador'}</p>
               <p className="text-[10px] text-green-500">● Online</p>
@@ -241,31 +252,6 @@ export function Dashboard() {
               <span className="text-[10px] sm:text-xs font-bold opacity-60 uppercase">Adicionar Veículo</span>
             </Link>
           )}
-
-          {/* Chat Button */}
-          <Link to="/chat" className="bg-[#1C1C1E] border border-slate-800 rounded-2xl sm:rounded-3xl p-6 flex items-center justify-between hover:border-amber-500 transition-colors cursor-pointer group relative">
-             {unreadCount > 0 && (
-               <div className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-black min-w-6 h-6 rounded-full flex items-center justify-center px-1.5 shadow-lg border-2 border-[#0A0A0B] animate-bounce">
-                 {unreadCount > 99 ? '99+' : unreadCount}
-               </div>
-             )}
-             <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-slate-800 rounded-xl flex items-center justify-center text-amber-500 group-hover:bg-amber-500 group-hover:text-black transition-colors shrink-0">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" />
-                  </svg>
-                </div>
-                <div>
-                   <h3 className="font-bold text-white uppercase sm:text-lg">Chat da Equipe</h3>
-                   <p className="text-xs text-slate-500">Troque dicas online</p>
-                </div>
-             </div>
-             <div className="text-slate-500 group-hover:text-white transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-                </svg>
-             </div>
-          </Link>
 
           {/* Stats Widget */}
           <div className="bg-gradient-to-t from-slate-900 to-[#1C1C1E] border border-slate-800 rounded-2xl sm:rounded-3xl p-6 flex-1 flex flex-col">
