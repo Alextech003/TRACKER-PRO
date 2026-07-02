@@ -23,22 +23,23 @@ const CAR_BRANDS = [
 
 const MOTO_BRANDS = [
   { name: 'Honda', logo: 'https://upload.wikimedia.org/wikipedia/commons/7/7b/Honda_Logo.svg' },
-  { name: 'Yamaha', logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Yamaha_Motor_Logo.svg/1024px-Yamaha_Motor_Logo.svg.png' },
-  { name: 'Suzuki', logo: 'https://upload.wikimedia.org/wikipedia/commons/1/12/Suzuki_logo_2.svg' },
-  { name: 'Kawasaki', logo: 'https://upload.wikimedia.org/wikipedia/commons/8/8b/Kawasaki_Logo.svg' },
+  { name: 'Yamaha', logo: 'https://cdn.worldvectorlogo.com/logos/yamaha-2.svg' },
+  { name: 'Suzuki', logo: 'https://cdn.worldvectorlogo.com/logos/suzuki-2.svg' },
+  { name: 'Kawasaki', logo: 'https://cdn.worldvectorlogo.com/logos/kawasaki-1.svg' },
   { name: 'BMW Motorrad', logo: 'https://upload.wikimedia.org/wikipedia/commons/4/44/BMW.svg' },
-  { name: 'Triumph', logo: 'https://upload.wikimedia.org/wikipedia/commons/e/e3/Triumph_Motorcycles_logo.svg' },
+  { name: 'Triumph', logo: 'https://cdn.worldvectorlogo.com/logos/triumph-1.svg' },
   { name: 'Harley-Davidson', logo: 'https://upload.wikimedia.org/wikipedia/commons/d/de/Harley-Davidson_logo.svg' },
-  { name: 'Ducati', logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Ducati_red_logo.svg/1024px-Ducati_red_logo.svg.png' },
+  { name: 'Ducati', logo: 'https://cdn.worldvectorlogo.com/logos/ducati.svg' },
 ];
 
 const TRUCK_BRANDS = [
-  { name: 'Scania', logo: 'https://upload.wikimedia.org/wikipedia/commons/e/ea/Scania_badge.svg' },
-  { name: 'Volvo', logo: 'https://upload.wikimedia.org/wikipedia/commons/8/8c/Volvo_logo.svg' },
+  { name: 'Scania', logo: 'https://cdn.worldvectorlogo.com/logos/scania-1.svg' },
+  { name: 'Volvo', logo: 'https://cdn.worldvectorlogo.com/logos/volvo-2.svg' },
   { name: 'Mercedes-Benz', logo: 'https://cdn.worldvectorlogo.com/logos/mercedes-benz-9.svg' },
   { name: 'Volkswagen', logo: 'https://upload.wikimedia.org/wikipedia/commons/6/6d/Volkswagen_logo_2019.svg' },
-  { name: 'Iveco', logo: 'https://upload.wikimedia.org/wikipedia/commons/a/a8/Iveco_Logo.svg' },
-  { name: 'DAF', logo: 'https://upload.wikimedia.org/wikipedia/commons/b/ba/DAF_logo.svg' },
+  { name: 'Iveco', logo: 'https://cdn.worldvectorlogo.com/logos/iveco.svg' },
+  { name: 'DAF', logo: 'https://cdn.worldvectorlogo.com/logos/daf-3.svg' },
+  { name: 'MAN', logo: 'https://cdn.worldvectorlogo.com/logos/man-2.svg' },
   { name: 'Ford', logo: 'https://cdn.worldvectorlogo.com/logos/ford-8.svg' },
 ];
 
