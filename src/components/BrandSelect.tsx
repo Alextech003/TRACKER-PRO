@@ -19,6 +19,7 @@ const CAR_BRANDS = [
   { name: 'BMW', logo: 'https://upload.wikimedia.org/wikipedia/commons/4/44/BMW.svg' },
   { name: 'Mercedes-Benz', logo: 'https://cdn.worldvectorlogo.com/logos/mercedes-benz-9.svg' },
   { name: 'Kia', logo: 'https://cdn.worldvectorlogo.com/logos/kia-1.svg' },
+  { name: 'GWM', logo: '/logos/gwm.svg' },
 ];
 
 const MOTO_BRANDS = [
@@ -37,20 +38,21 @@ const TRUCK_BRANDS = [
   { name: 'Volvo', logo: 'https://cdn.worldvectorlogo.com/logos/volvo-2.svg' },
   { name: 'Mercedes-Benz', logo: 'https://cdn.worldvectorlogo.com/logos/mercedes-benz-9.svg' },
   { name: 'Volkswagen', logo: 'https://upload.wikimedia.org/wikipedia/commons/6/6d/Volkswagen_logo_2019.svg' },
-  { name: 'Iveco', logo: 'https://cdn.worldvectorlogo.com/logos/iveco.svg' },
+  { name: 'Iveco', logo: 'https://cdn.worldvectorlogo.com/logos/iveco-2.svg' },
   { name: 'DAF', logo: 'https://cdn.worldvectorlogo.com/logos/daf-3.svg' },
   { name: 'MAN', logo: 'https://cdn.worldvectorlogo.com/logos/man-2.svg' },
   { name: 'Ford', logo: 'https://cdn.worldvectorlogo.com/logos/ford-8.svg' },
 ];
 
 const TRACTOR_BRANDS = [
-  { name: 'John Deere', logo: 'https://upload.wikimedia.org/wikipedia/commons/d/da/John_Deere_logo.svg' },
-  { name: 'Caterpillar', logo: 'https://upload.wikimedia.org/wikipedia/commons/b/b3/Caterpillar_logo.svg' },
-  { name: 'Massey Ferguson', logo: 'https://upload.wikimedia.org/wikipedia/commons/6/6f/Massey_Ferguson.png' },
-  { name: 'New Holland', logo: 'https://upload.wikimedia.org/wikipedia/commons/8/86/New_Holland_Agriculture_logo.png' },
-  { name: 'Case IH', logo: 'https://upload.wikimedia.org/wikipedia/commons/7/75/CASE_IH_Logo.svg' },
-  { name: 'Valtra', logo: 'https://upload.wikimedia.org/wikipedia/commons/9/9e/Valtra_logo.svg' },
-  { name: 'Komatsu', logo: 'https://upload.wikimedia.org/wikipedia/commons/6/6b/Komatsu_Logo.svg' },
+  { name: 'John Deere', logo: 'https://cdn.worldvectorlogo.com/logos/john-deere-3.svg' },
+  { name: 'Caterpillar', logo: 'https://cdn.worldvectorlogo.com/logos/caterpillar-2.svg' },
+  { name: 'Massey Ferguson', logo: 'https://cdn.worldvectorlogo.com/logos/massey-ferguson-1.svg' },
+  { name: 'New Holland', logo: 'https://cdn.worldvectorlogo.com/logos/new-holland.svg' },
+  { name: 'Case IH', logo: '/logos/case-ih.svg' },
+  { name: 'Valtra', logo: 'https://cdn.worldvectorlogo.com/logos/valtra.svg' },
+  { name: 'Komatsu', logo: 'https://cdn.worldvectorlogo.com/logos/komatsu-2.svg' },
+  { name: 'SANY', logo: '/logos/sany.svg' },
 ];
 
 export function BrandSelect() {
